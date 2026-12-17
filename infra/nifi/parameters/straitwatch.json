@@ -1,0 +1,11 @@
+{
+  "weather_url": "https://marine-api.open-meteo.com/v1/marine?latitude=35.95,35.95,36.05,35.9,36.1&longitude=-5.75,-5.5,-5.35,-5.3,-5.95&hourly=wave_height,wind_wave_height,swell_wave_height,wave_direction,wave_period&past_days=1&forecast_days=1&timezone=UTC",
+  "ais_bbox_json": "[[[34.5, -8.0], [37.3, -2.0]]]",
+  "replay_dir": "/data/sample",
+  "replay_msgs_per_10s": "37",
+  "ais_ws_uri": "wss://stream.aisstream.io/v0/stream",
+  "weather_period": "1 hour",
+  "java_cacerts": "/usr/lib/jvm/jdk-21.0.12.1-bellsoft-x86_64/lib/security/cacerts",
+  "ais_message_types_json": "[\"PositionReport\", \"StandardClassBPositionReport\", \"ExtendedClassBPositionReport\", \"ShipStaticData\", \"StaticDataReport\"]",
+  "replay_file_filter": "spike_20261118T103133Z\\.ndjson\\.gz"
+}

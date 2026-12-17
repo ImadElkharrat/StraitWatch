@@ -1,0 +1,25 @@
+{
+  "name": "portops-cdc",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "pg-ops",
+    "database.port": "5432",
+    "database.user": "debezium",
+    "database.password": "__DEBEZIUM_PASSWORD__",
+    "database.dbname": "portops",
+    "topic.prefix": "portops",
+    "table.include.list": "public.port_calls,public.vessel_registry,public.erasure_requests",
+    "publication.name": "dbz_publication",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "dbz_portops",
+    "snapshot.mode": "initial",
+    "tombstones.on.delete": "true",
+    "decimal.handling.mode": "string",
+    "time.precision.mode": "adaptive_time_microseconds",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}

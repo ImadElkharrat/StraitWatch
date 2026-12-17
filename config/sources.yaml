@@ -1,0 +1,25 @@
+# ADR-002 — data sources (plan §4.1 + bulk history)
+ais_live:            # S1
+  provider: aisstream.io
+  url: wss://stream.aisstream.io/v0/stream
+  bbox_ref: aoi.yaml#ingest_bbox
+  source_tag: aisstream
+ais_replay:          # S1b — own recordings, replay x1..x60
+  path: data/recordings/
+  source_tag: replay
+ais_history_dk:      # S5 — bulk public history (batch layer volume + ML pre-training)
+  provider: Danish Maritime Authority (aisdata.ais.dk)
+  url_template: http://aisdata.ais.dk/aisdk-{date}.zip     # one CSV per day, ~570 MB zipped
+  format: csv        # 26 columns, Timestamp 'dd/MM/yyyy HH:mm:ss', decimal point
+  source_tag: dma_history
+  region: denmark    # NOT Gibraltar — kept in its own partition, never mixed in Gibraltar KPIs
+  days_dev_machine: 1      # disk-limited dev PC
+  days_test_machine: 7     # target ≥ 7 days (~100 M rows) on the test PC
+weather_marine:      # S3
+  provider: Open-Meteo Marine API
+  url: https://marine-api.open-meteo.com/v1/marine
+  attribution: "Weather data by Open-Meteo.com (CC BY 4.0)"
+portops_cdc:         # S2 — PostgreSQL + Debezium (WP2)
+  topic_prefix: portops
+reference:           # S4 — World Port Index, MID→flag, zones
+  path: data/reference/

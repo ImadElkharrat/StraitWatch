@@ -1,0 +1,33 @@
+{
+  "duration_s": 1800.7,
+  "messages": 646,
+  "bad_json": 0,
+  "msg_per_s": 0.36,
+  "msg_per_s_by_type": {
+    "PositionReport": 0.302,
+    "ShipStaticData": 0.045,
+    "StaticDataReport": 0.006,
+    "StandardClassBPositionReport": 0.005,
+    "SubscriptionConfirmation": 0.001
+  },
+  "distinct_mmsi": 168,
+  "delay_s": {
+    "p50": 3.4,
+    "p95": 4.37,
+    "max": 18.11,
+    "mean": 3.77
+  },
+  "projected_msgs_per_day": 30996,
+  "go_rule": {
+    "msg_per_s>=10": false,
+    "mmsi>=150_in_30min": true
+  },
+  "bbox": {
+    "lat_min": 35.6,
+    "lon_min": -6.2,
+    "lat_max": 36.3,
+    "lon_max": -5.0
+  },
+  "started_utc": "20261118T103133Z",
+  "raw_file": "data\\sample\\spike_20261118T103133Z.ndjson.gz"
+}

@@ -1,0 +1,17 @@
+port_id,locode,name,country,lat,lon,port_type,coord_quality
+TANGER_MED,MAPTM,Tanger Med,MA,35.885,-5.500,container/ro-ro/passenger,approx
+TANGER_VILLE,MATNG,Tanger Ville,MA,35.788,-5.808,passenger,approx
+ALGECIRAS,ESALG,Algeciras,ES,36.130,-5.437,container/passenger/bunkering,approx
+GIBRALTAR,GIGIB,Gibraltar,GI,36.140,-5.355,bunkering/cruise,approx
+CEUTA,ESCEU,Ceuta,ES,35.893,-5.312,passenger/bunkering,approx
+TARIFA,,Tarifa,ES,36.008,-5.603,passenger,approx
+LA_LINEA,,La Linea de la Concepcion,ES,36.160,-5.350,anchorage/bunkering,approx
+MALAGA,ESAGP,Malaga,ES,36.712,-4.418,cruise/container,approx
+CADIZ,ESCAD,Cadiz,ES,36.533,-6.288,container/cruise,approx
+HUELVA,ESHUV,Huelva,ES,37.137,-6.934,bulk/tanker,approx
+SEVILLA,ESSVQ,Sevilla,ES,37.355,-5.995,river port,approx
+MELILLA,ESMLN,Melilla,ES,35.292,-2.932,passenger,approx
+NADOR,MANDR,Nador (Beni Ansar),MA,35.275,-2.930,passenger/bulk,approx
+MOTRIL,ESMOT,Motril,ES,36.718,-3.521,passenger/bulk,approx
+ALMERIA,ESLEI,Almeria,ES,36.833,-2.473,passenger,approx
+LARACHE,,Larache,MA,35.200,-6.150,fishing,approx

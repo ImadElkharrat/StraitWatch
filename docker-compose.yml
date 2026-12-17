@@ -1,0 +1,474 @@
+# StraitWatch — Docker Compose. Profiles: rec, core, stream, serve, orch.
+# Versions and memory caps come from .env (dev values) — see .env.example for the test-machine values.
+name: straitwatch
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  # ---------------------------------------------------------------- T0.4 recorder (always on)
+  ais-recorder:
+    profiles: ["rec"]
+    build: {context: ., dockerfile: infra/recorder/Dockerfile}
+    image: straitwatch/ais-recorder:0.1.0
+    container_name: ais-recorder
+    restart: unless-stopped
+    environment:
+      AISSTREAM_API_KEY: ${AISSTREAM_API_KEY}
+    volumes:
+      - ./config:/app/config:ro
+      - ./data/recordings:/app/data/recordings
+    mem_limit: 128m
+    networks: [ingest]
+    logging: *logging
+
+  # ---------------------------------------------------------------- core
+  lakehouse-init:       # one-shot: shared volume writable by Spark (uid 185) and later Airflow (uid 50000)
+    profiles: ["core"]
+    image: busybox:1.36.1
+    command: ["sh", "-c", "mkdir -p /lakehouse/_checkpoints /lakehouse/bronze /lakehouse/silver /lakehouse/gold /lakehouse/landing && chmod -R 0777 /lakehouse"]
+    volumes: [lakehouse:/lakehouse]
+    network_mode: none
+
+  kafka:
+    profiles: ["core"]
+    image: apache/kafka:${KAFKA_TAG}
+    container_name: kafka
+    hostname: kafka
+    environment:
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID}
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      # hardening: every listener authenticates (SASL/PLAIN, principals in the kafka_jaas secret) and the
+      # StandardAuthorizer denies anything not granted by an ACL (infra/kafka/create_topics.sh)
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SASL_PLAINTEXT,CONTROLLER:SASL_PLAINTEXT,EXTERNAL:SASL_PLAINTEXT
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL: PLAIN
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_SUPER_USERS: "User:admin"
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/run/secrets/kafka_jaas"
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP}
+    secrets: [kafka_jaas, kafka_admin_password]
+    ports: ["127.0.0.1:29092:29092"]     # host tools only (loopback)
+    volumes: [kafka-data:/var/lib/kafka/data]
+    mem_limit: ${KAFKA_MEM}
+    networks: [ingest, data]
+    healthcheck:
+      test: ["CMD-SHELL", "printf 'security.protocol=SASL_PLAINTEXT\nsasl.mechanism=PLAIN\nsasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username=\"admin\" password=\"%s\";\n' \"$$(cat /run/secrets/kafka_admin_password)\" > /tmp/hc.properties && KAFKA_HEAP_OPTS='-Xms32m -Xmx128m' /opt/kafka/bin/kafka-broker-api-versions.sh --command-config /tmp/hc.properties --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 30s
+      retries: 18
+      start_period: 20s
+    logging: *logging
+
+  kafka-init:           # one-shot: topics of plan §4.4 (T1.4)
+    profiles: ["core"]
+    image: apache/kafka:${KAFKA_TAG}
+    entrypoint: ["/bin/bash", "/scripts/create_topics.sh"]
+    environment: {BOOTSTRAP: "kafka:9092", KAFKA_HEAP_OPTS: "-Xmx128m"}
+    secrets: [kafka_admin_password]
+    volumes: ["./infra/kafka/create_topics.sh:/scripts/create_topics.sh:ro"]
+    depends_on: {kafka: {condition: service_healthy}}
+    mem_limit: 256m
+    networks: [ingest]
+    restart: "no"
+
+  nifi:                 # T2.1/T2.2/T2.5 — flows deployed by tools/nifi_deploy.py (definitions in infra/nifi/)
+    profiles: ["core"]
+    image: apache/nifi:${NIFI_TAG}
+    container_name: nifi
+    hostname: nifi
+    # the password comes from the Docker secret; the aisstream key is an env var read by Expression Language
+    # (${AISSTREAM_API_KEY}) so it never appears in an exported flow definition
+    entrypoint: ["/bin/bash", "-c", "export SINGLE_USER_CREDENTIALS_PASSWORD=$$(cat /run/secrets/nifi_password); exec ../scripts/start.sh"]
+    environment:
+      SINGLE_USER_CREDENTIALS_USERNAME: admin
+      NIFI_WEB_HTTPS_PORT: "8443"
+      NIFI_WEB_PROXY_HOST: "localhost:8443"
+      NIFI_JVM_HEAP_INIT: ${NIFI_HEAP}
+      NIFI_JVM_HEAP_MAX: ${NIFI_HEAP}
+      AISSTREAM_API_KEY: ${AISSTREAM_API_KEY}
+    secrets: [nifi_password]
+    ports: ["8443:8443"]
+    volumes:
+      - nifi-conf:/opt/nifi/nifi-current/conf
+      - nifi-state:/opt/nifi/nifi-current/state
+      - nifi-repos:/opt/nifi/nifi-current/repositories
+      - ./data/recordings:/data/recordings:ro
+      - ./data/sample:/data/sample:ro
+    depends_on: {kafka: {condition: service_healthy}}
+    mem_limit: ${NIFI_MEM}
+    networks: [ingest]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ks -o /dev/null -w '%{http_code}' https://nifi:8443/nifi-api/access/config | grep -qE '^(200|401)$'"]
+      interval: 15s
+      retries: 20
+      start_period: 60s
+    logging: *logging
+
+  pg-ops:               # operational OLTP (CDC source)
+    profiles: ["core"]
+    image: postgres:${POSTGRES_TAG}
+    container_name: pg-ops
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_wal_senders=4", "-c", "max_replication_slots=4",
+              "-c", "shared_buffers=64MB"]
+    environment:
+      POSTGRES_DB: portops
+      POSTGRES_USER: ops
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_ops_password
+    secrets: [pg_ops_password, debezium_password]
+    volumes:
+      - pg-ops-data:/var/lib/postgresql/data
+      - ./infra/postgres/init_ops.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./infra/postgres/ops_schema.sql:/docker-entrypoint-initdb.d/20-schema.sql:ro
+    ports: ["5433:5432"]
+    mem_limit: ${PG_OPS_MEM}
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ops -d portops"]
+      interval: 5s
+      retries: 20
+    logging: *logging
+
+  pg-meta:              # serving (rt / ops / vault) + later MLflow / Airflow / Superset metadata
+    profiles: ["core"]
+    image: postgres:${POSTGRES_TAG}
+    container_name: pg-meta
+    command: ["postgres", "-c", "shared_buffers=64MB"]
+    environment:
+      POSTGRES_USER: meta
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_meta_password
+    secrets: [pg_meta_password]
+    volumes:
+      - pg-meta-data:/var/lib/postgresql/data
+      - ./infra/postgres/init_meta.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./infra/postgres/serving_schema.sql:/docker-entrypoint-initdb.d/20-serving.sql:ro
+    ports: ["5432:5432"]
+    mem_limit: ${PG_META_MEM}
+    networks: [data, bi]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meta -d serving"]
+      interval: 5s
+      retries: 20
+    logging: *logging
+
+  connect:              # Kafka Connect + Debezium (connector registered in T2.4)
+    profiles: ["core"]
+    image: quay.io/debezium/connect:${DEBEZIUM_TAG}
+    container_name: connect
+    # SASL principal `connect`: the JAAS line is built from the Docker secret at start (infra/connect/entrypoint.sh)
+    entrypoint: ["/bin/bash", "/opt/straitwatch/entrypoint.sh"]
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: connect-cluster
+      CONFIG_STORAGE_TOPIC: connect_configs
+      OFFSET_STORAGE_TOPIC: connect_offsets
+      STATUS_STORAGE_TOPIC: connect_statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      HEAP_OPTS: ${CONNECT_HEAP}
+    secrets: [debezium_password, kafka_connect_password]
+    volumes: ["./infra/connect/entrypoint.sh:/opt/straitwatch/entrypoint.sh:ro"]
+    ports: ["8083:8083"]
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}
+      pg-ops: {condition: service_healthy}
+    mem_limit: ${CONNECT_MEM}
+    networks: [ingest, data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/connectors > /dev/null"]
+      interval: 10s
+      retries: 24
+      start_period: 30s
+    logging: *logging
+
+  spark-master:
+    profiles: ["core"]
+    build: {context: ., dockerfile: infra/spark/Dockerfile, args: {SPARK_BASE_TAG: "${SPARK_BASE_TAG}"}}
+    image: straitwatch/spark:${SPARK_TAG}
+    container_name: spark-master
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master"]
+    environment: {SPARK_DAEMON_MEMORY: 256m}
+    ports: ["8090:8080", "7077:7077"]
+    volumes: [lakehouse:/lakehouse]
+    depends_on: {lakehouse-init: {condition: service_completed_successfully}}
+    mem_limit: ${SPARK_MASTER_MEM}
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080'"]
+      interval: 10s
+      retries: 12
+    logging: *logging
+
+  spark-worker:
+    profiles: ["core"]
+    image: straitwatch/spark:${SPARK_TAG}
+    container_name: spark-worker
+    hostname: spark-worker
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    environment:
+      SPARK_WORKER_CORES: ${SPARK_WORKER_CORES}
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY}
+      SPARK_DAEMON_MEMORY: 128m
+    ports: ["8091:8081"]
+    volumes: [lakehouse:/lakehouse]
+    depends_on: {spark-master: {condition: service_healthy}}
+    mem_limit: ${SPARK_WORKER_MEM}
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8081'"]
+      interval: 10s
+      retries: 12
+    logging: *logging
+
+  # ---------------------------------------------------------------- stream
+  spark-streaming:      # the single streaming app (D4). Dev: local[2] in one JVM; test machine: spark://spark-master:7077
+    profiles: ["stream"]
+    image: straitwatch/spark:${SPARK_TAG}
+    container_name: spark-streaming
+    hostname: spark-streaming
+    command: ["/opt/spark/bin/spark-submit", "--master", "${STREAMING_MASTER}",
+              "--conf", "spark.driver.memory=${STREAMING_DRIVER_MEM}", "--conf", "spark.driver.host=spark-streaming",
+              "--conf", "spark.cores.max=2", "--conf", "spark.executor.memory=512m",
+              "/opt/app/src/straitwatch/streaming/app.py", "--queries", "${STREAMING_QUERIES}"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      LAKEHOUSE_ROOT: /lakehouse
+      SERVING_PG_HOST: pg-meta          # vault.vessel_identity + ops.dq_results
+    secrets: [pepper, pg_meta_password, kafka_spark_password]
+    ports: ["4040:4040"]
+    volumes:
+      - lakehouse:/lakehouse
+      - ./src:/opt/app/src:ro          # dev: code changes without rebuilding the image
+      - ./config:/opt/app/config:ro
+    depends_on:
+      lakehouse-init: {condition: service_completed_successfully}
+      kafka-init: {condition: service_completed_successfully}
+      pg-meta: {condition: service_healthy}
+    mem_limit: ${STREAMING_MEM}
+    networks: [data]
+    restart: unless-stopped
+    logging: *logging
+
+  grafana:              # T8.3 — real-time monitoring, provisioned as code (data source, dashboards, alert rules)
+    profiles: ["stream"]
+    image: grafana/grafana-oss:${GRAFANA_TAG}
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DEFAULT_TIMEZONE: Africa/Casablanca
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    secrets: [grafana_admin_password, grafana_db_password]
+    ports: ["3000:3000"]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    mem_limit: ${GRAFANA_MEM}
+    networks: [bi]          # reads the serving DB only — no route to Kafka (T1.6)
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3000/api/health | grep -q ok"]
+      interval: 15s
+      retries: 20
+      start_period: 30s
+    logging: *logging
+
+  # ---------------------------------------------------------------- serve (WP8)
+  spark-thrift:         # T8.1 — Spark SQL over the Delta lakehouse for Superset (JDBC/Hive protocol, port 10000)
+    profiles: ["serve"]
+    image: straitwatch/spark:${SPARK_TAG}
+    container_name: spark-thrift
+    hostname: spark-thrift
+    # foreground HiveThriftServer2 (start-thriftserver.sh daemonises → container would exit).
+    # Catalogue = embedded Derby metastore on the lakehouse volume (single-node demo; see docs/restitution.md).
+    # Authentication: CUSTOM (SASL PLAIN) — accounts in the `thrift_users` secret (user:sha256), checked by
+    # infra/spark/auth/FilePasswdAuthenticationProvider.java. Accounts: svc_superset (BI), data_engineer (catalogue).
+    command: ["/opt/spark/bin/spark-submit", "--class", "org.apache.spark.sql.hive.thriftserver.HiveThriftServer2",
+              "--name", "straitwatch-thrift", "--master", "${THRIFT_MASTER}",
+              "--conf", "spark.driver.memory=${THRIFT_DRIVER_MEM}",
+              "--conf", "spark.sql.catalogImplementation=hive",
+              "--conf", "spark.sql.warehouse.dir=/lakehouse/_warehouse",
+              "--conf", "spark.hadoop.javax.jdo.option.ConnectionURL=jdbc:derby:;databaseName=/lakehouse/_metastore/metastore_db;create=true",
+              "--conf", "spark.driver.extraJavaOptions=-Dderby.system.home=/lakehouse/_metastore",
+              "--conf", "spark.ui.port=4041",
+              "--hiveconf", "hive.server2.authentication=CUSTOM",
+              "--hiveconf", "hive.server2.custom.authentication.class=org.straitwatch.auth.FilePasswdAuthenticationProvider",
+              "--hiveconf", "hive.server2.thrift.port=10000",
+              "--hiveconf", "hive.server2.thrift.bind.host=0.0.0.0",
+              "spark-internal"]
+    environment:
+      LAKEHOUSE_ROOT: /lakehouse
+    secrets: [thrift_users, user_data_engineer_password]   # the 2nd one: catalogue registration (beeline)
+    ports: ["127.0.0.1:10000:10000", "127.0.0.1:4041:4041"]   # host loopback only
+    volumes:
+      - lakehouse:/lakehouse
+      - ./sql:/opt/app/sql:ro
+    mem_limit: ${THRIFT_MEM}
+    networks: [bi]          # Superset only; the lakehouse is a volume, no Kafka route (T1.6)
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/10000'"]
+      interval: 15s
+      retries: 30
+      start_period: 60s
+    logging: *logging
+
+  superset:             # T8.2 — BI dashboards over the lakehouse (Spark Thrift) ; metadata DB `superset` in pg-meta
+    profiles: ["serve"]
+    build: ./infra/superset
+    image: straitwatch/superset:${SUPERSET_TAG}
+    container_name: superset
+    hostname: superset
+    command: ["/app/straitwatch-init.sh"]
+    environment:
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SERVER_WORKER_AMOUNT: "2"
+      SUPERSET_LOAD_EXAMPLES: "no"
+    secrets: [superset_secret_key, superset_admin_password, superset_db_password, thrift_superset_password]
+    ports: ["8088:8088"]
+    volumes:
+      - ./infra/superset/assets:/app/straitwatch-assets:ro
+      - ./infra/superset/superset_config.py:/app/pythonpath/superset_config.py:ro   # config changes without rebuild
+    depends_on:
+      pg-meta: {condition: service_healthy}
+      spark-thrift: {condition: service_healthy}
+    mem_limit: ${SUPERSET_MEM}
+    networks: [bi]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8088/health | grep -q OK"]
+      interval: 15s
+      retries: 40
+      start_period: 60s
+    logging: *logging
+
+  # ---------------------------------------------------------------- orch (WP7)
+  mlflow:               # T7.6 — tracking + registry; PostgreSQL backend, artifacts served from the lakehouse volume
+    profiles: ["orch"]
+    image: straitwatch/spark:${SPARK_TAG}
+    container_name: mlflow
+    hostname: mlflow
+    entrypoint: ["/bin/bash", "-c", "exec mlflow server --backend-store-uri \"$$(cat /run/secrets/mlflow_db_uri)\" --artifacts-destination /lakehouse/mlflow/artifacts --serve-artifacts --host 0.0.0.0 --port 5000 --workers 1 --allowed-hosts mlflow:5000,localhost:5000,127.0.0.1:5000"]
+    secrets: [mlflow_db_uri]
+    ports: ["5000:5000"]
+    volumes: [lakehouse:/lakehouse]
+    depends_on:
+      lakehouse-init: {condition: service_completed_successfully}
+      pg-meta: {condition: service_healthy}
+    mem_limit: ${MLFLOW_MEM}
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/health')\""]
+      interval: 15s
+      retries: 20
+      start_period: 30s
+    logging: *logging
+
+  airflow:              # T7.1 — dev: `airflow standalone` (api-server + scheduler + dag-processor + triggerer in one
+    profiles: ["orch"]  # container) with LocalExecutor; test machine: split services (plan §6.2)
+    build:
+      context: .
+      dockerfile: infra/airflow/Dockerfile
+      args: {SPARK_IMAGE: spark_runtime}
+      additional_contexts: {spark_runtime: "service:spark-master"}
+    image: straitwatch/airflow:${AIRFLOW_TAG}
+    container_name: airflow
+    hostname: airflow
+    # same uid as the Spark writers (185, image apache/spark) so jobs launched by Airflow can write the lakehouse;
+    # the Airflow image supports an arbitrary uid with gid 0
+    user: "185:0"
+    command: ["standalone"]
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN_CMD: "cat /run/secrets/airflow_db_conn"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # T9.2 access matrix: SimpleAuthManager roles (viewer = read-only, admin); passwords generated by
+      # tools/rbac_setup.py into ./secrets/airflow_auth (git-ignored). The "viewer" persona has no Airflow account.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin,data_engineer:admin,analyst:viewer,dpo_auditor:viewer"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/auth/passwords.json
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__CORE__PARALLELISM: "2"
+      # dev machine: DAG files are read from the USB drive under load → 30 s default import timeout is too short
+      AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: "120"
+      AIRFLOW__DAG_PROCESSOR__DAG_FILE_PROCESSOR_TIMEOUT: "180"
+      # dev: no automatic cron runs (each would compete for the 2 cores / little RAM); manual runs still execute.
+      # Test machine: AIRFLOW_USE_JOB_SCHEDULE=True → hourly master DAG as specified.
+      AIRFLOW__SCHEDULER__USE_JOB_SCHEDULE: ${AIRFLOW_USE_JOB_SCHEDULE}
+      AIRFLOW__SCHEDULER__MAX_TIS_PER_QUERY: "4"
+      AIRFLOW_CONN_SPARK_DEFAULT: '{"conn_type": "spark", "host": "${AIRFLOW_SPARK_MASTER}"}'
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      KAFKA_BOOTSTRAP: kafka:9092
+      SERVING_PG_HOST: pg-meta
+      OPS_PG_HOST: pg-ops
+      STRAITWATCH_ROOT: /opt/app
+      STRAITWATCH_REQUIRE_STREAMING: ${STRAITWATCH_REQUIRE_STREAMING}   # dev: false (streaming not always on)
+      AIRFLOW_SPARK_DRIVER_MEM: ${AIRFLOW_SPARK_DRIVER_MEM}             # driver runs inside this container
+    secrets: [airflow_db_conn, pepper, pg_meta_password, pg_ops_password, kafka_spark_password]   # pg_ops: T9.3
+    ports: ["8082:8080"]
+    volumes:
+      - lakehouse:/lakehouse
+      - ./dags:/opt/airflow/dags
+      - ./src:/opt/app/src:ro
+      - ./config:/opt/app/config:ro
+      - ./sql:/opt/app/sql:ro
+      - ./secrets/airflow_auth:/opt/airflow/auth
+    depends_on:
+      lakehouse-init: {condition: service_completed_successfully}
+      pg-meta: {condition: service_healthy}
+    mem_limit: ${AIRFLOW_MEM}
+    networks: [data]
+    logging: *logging
+
+volumes:
+  lakehouse: {}
+  kafka-data: {}
+  pg-ops-data: {}
+  pg-meta-data: {}
+  nifi-conf: {}
+  nifi-state: {}
+  nifi-repos: {}
+  grafana-data: {}
+
+networks:
+  ingest: {}   # sources → NiFi/Connect → Kafka
+  data: {}     # Kafka ↔ Spark ↔ PostgreSQL ↔ lakehouse
+  bi: {}       # Superset / Grafana ↔ serving DB / Thrift — no route to Kafka (T1.6)
+
+secrets:
+  pg_ops_password: {file: ./secrets/pg_ops_password}
+  pg_meta_password: {file: ./secrets/pg_meta_password}
+  debezium_password: {file: ./secrets/debezium_password}
+  nifi_password: {file: ./secrets/nifi_password}
+  pepper: {file: ./secrets/pepper}
+  airflow_db_conn: {file: ./secrets/airflow_db_conn}
+  mlflow_db_uri: {file: ./secrets/mlflow_db_uri}
+  grafana_admin_password: {file: ./secrets/grafana_admin_password}
+  grafana_db_password: {file: ./secrets/grafana_db_password}
+  superset_secret_key: {file: ./secrets/superset_secret_key}
+  superset_admin_password: {file: ./secrets/superset_admin_password}
+  superset_db_password: {file: ./secrets/superset_db_password}
+  thrift_users: {file: ./secrets/thrift_users}
+  kafka_jaas: {file: ./secrets/kafka_jaas.conf}
+  kafka_admin_password: {file: ./secrets/kafka_admin_password}
+  kafka_connect_password: {file: ./secrets/kafka_connect_password}
+  kafka_spark_password: {file: ./secrets/kafka_spark_password}
+  thrift_superset_password: {file: ./secrets/thrift_superset_password}
+  user_data_engineer_password: {file: ./secrets/user_data_engineer_password}

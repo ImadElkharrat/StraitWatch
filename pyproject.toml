@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "straitwatch"
+version = "0.1.0"
+description = "Lambda lakehouse for maritime traffic in the Strait of Gibraltar and Tanger Med"
+requires-python = ">=3.10"
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+# delta-spark 4.3.1 declares pyspark<=4.1.1 although its jar targets the whole 4.1 line → installed with --no-deps
+# (same as infra/spark/Dockerfile and the CI), so it is not listed here
+spark = ["pyspark==4.1.4"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tools"]
+markers = [
+  "spark: needs a local Spark session (run inside the straitwatch/spark image)",
+  "integration: needs the docker compose stack",
+]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tools", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E731"]
