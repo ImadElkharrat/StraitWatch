@@ -1,0 +1,29 @@
+{
+  "gibraltar": {
+    "rows": 6200,
+    "vessels": 402,
+    "moving_share_sog_gt_3": 0.34016129032258063
+  },
+  "denmark": {
+    "rows": 2999396,
+    "vessels": 2558,
+    "hours": 8,
+    "moving_share_sog_gt_3": 0.3980857363832732,
+    "gate": {
+      "lon": 10.6,
+      "lat_min": 57.669,
+      "lat_max": 57.901
+    },
+    "gate_crossings_in_window": 77,
+    "top_meridians": {
+      "11.0": 177,
+      "11.7": 172,
+      "10.9": 164,
+      "11.8": 163,
+      "10.8": 160,
+      "11.3": 147,
+      "11.1": 141,
+      "12.7": 131
+    }
+  }
+}

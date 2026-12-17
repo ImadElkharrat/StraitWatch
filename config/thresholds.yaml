@@ -1,0 +1,36 @@
+# Thresholds (plan §1.4, §5.4) — provisional, to calibrate on measured data. Never hard-code these in jobs.
+speed_layer:
+  minute_watermark: "2 minutes"
+  hourly_watermark: "10 minutes"
+  hll_rsd: 0.02                 # approx_count_distinct relative standard deviation
+
+reconciliation:
+  lateness_allowance_min: 120   # hour H is final when now >= H + 1 h + allowance (demo override: --lateness-min 0)
+  msgs:    {ok: 0.01, warn: 0.03}
+  vessels: {ok: 0.03, warn: 0.06}
+
+transits:
+  gate: g1_meridian             # config/aoi.yaml#gates
+  max_gap_min: 20               # two consecutive reports further apart than this are not a crossing
+
+congestion:
+  zone: tanger_med_approach
+  stopped_sog_kn: 1.0
+  baseline_quantile: 0.9        # p90 of the same hour-of-week (all history while < 4 weeks are available)
+
+anomalies:
+  silence_min: 15               # AIS_SILENCE: no message for >= 15 min ...
+  silence_min_sog_kn: 3.0       # ... after the vessel was moving faster than 3 kn
+  jump_max_kn: 60               # POSITION_JUMP: implied speed between two reports
+  jump_min_nm: 1.0              # ignore GPS jitter below 1 NM
+  loiter_max_sog_kn: 1.0        # LOITERING: SOG < 1 kn ...
+  loiter_min_minutes: 60        # ... for >= 60 min ...
+  loiter_port_radius_nm: 2.0    # ... outside ports and the Tanger Med approach/anchorage zone
+  max_gap_min: 20               # a loitering session breaks if reports are further apart
+
+quality:
+  min_stream_success_pct: 95.0  # DAG gate: a streaming GX micro-batch below this in the window blocks downstream
+  max_quarantine_share: 0.05    # ... or quarantined rows above 5 % of the window's rows
+
+orchestration:
+  heartbeat_max_age_min: 2      # T7.5: streaming considered down if no micro-batch for 2 min
