@@ -1,0 +1,22 @@
+# secrets
+.env
+secrets/*
+!secrets/.gitkeep
+# data
+data/recordings/*
+!data/recordings/.gitkeep
+docs/spike_raw/
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# spark / delta local outputs
+spark-warehouse/
+metastore_db/
+derby.log
+/lakehouse/
+
+# bulk landing files (DMA archive, etc.)
+data/landing/

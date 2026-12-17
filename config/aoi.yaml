@@ -1,0 +1,16 @@
+# ADR-002: the INGESTION box (what we subscribe to on aisstream) is wider than the ANALYSIS zones.
+ingest_bbox:              # aisstream subscription — Gulf of Cadiz → Alboran (spike 18/11: 0.54 msg/s, 114 MMSI/5 min)
+  lat_min: 34.50
+  lon_min: -8.00
+  lat_max: 37.30
+  lon_max: -2.00
+aoi:                      # analysis area (Strait + Tanger Med); INITIAL VALUES, tune on a map during T6.1
+  bbox: {lat_min: 35.60, lon_min: -6.20, lat_max: 36.30, lon_max: -5.00}
+gates:
+  g1_meridian:            # virtual north-south line across the Strait
+    lon: -5.60
+    lat_min: 35.85
+    lat_max: 36.12
+zones:                  # ORDER MATTERS: first match wins → most specific zone first (WP5 fix)
+  tanger_med_approach:  {type: circle, lat: 35.90, lon: -5.50, radius_nm: 8}   # PLACEHOLDER — set from a chart
+  strait:               {type: bbox,   lat_min: 35.80, lon_min: -5.90, lat_max: 36.15, lon_max: -5.20}
