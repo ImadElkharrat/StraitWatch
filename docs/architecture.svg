@@ -1,0 +1,519 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1880" height="2200" viewBox="0 0 1880 2200" role="img" aria-labelledby="title desc">
+<title id="title">StraitWatch system architecture</title>
+<desc id="desc">Architecture and data flow for StraitWatch, covering ingestion, Delta Lake, Lambda analytics, serving, Airflow, ETA machine learning, governance, and Docker Compose deployment.</desc>
+<defs>
+<marker id="tip-245ca9" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 9 4 0 8Z" fill="#245ca9"/></marker>
+<marker id="tip-08746b" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 9 4 0 8Z" fill="#08746b"/></marker>
+<marker id="tip-8a560d" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 9 4 0 8Z" fill="#8a560d"/></marker>
+<marker id="tip-6943a5" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 9 4 0 8Z" fill="#6943a5"/></marker>
+<marker id="tip-a43d4e" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 9 4 0 8Z" fill="#a43d4e"/></marker>
+<marker id="tip-526b84" viewBox="0 0 9 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 9 4 0 8Z" fill="#526b84"/></marker>
+</defs>
+<rect x="0" y="0" width="1880" height="2200" rx="0" fill="#f2f6fa" stroke="none"/>
+<rect x="0" y="0" width="1880" height="145" rx="0" fill="#12243c" stroke="none"/>
+<text x="54" y="68" fill="#ffffff" font-size="49" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">StraitWatch architecture</text>
+<text x="57" y="111" fill="#c5d7ea" font-size="22" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Maritime traffic analytics for the Strait of Gibraltar and Tanger Med</text>
+<polyline points="1380,67 1438,67" fill="none" stroke="#245ca9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-245ca9)"/>
+<text x="1452" y="73" fill="#ffffff" font-size="16" font-weight="600" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Data flow</text>
+<polyline points="1570,67 1628,67" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#tip-526b84)"/>
+<text x="1642" y="73" fill="#ffffff" font-size="16" font-weight="600" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Control or feedback</text>
+<text x="1380" y="108" fill="#c5d7ea" font-size="15" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Read each numbered section from left to right.</text>
+<rect x="28" y="166" width="1824" height="620" rx="18" fill="#ffffff" stroke="#dce5ef"/>
+<text x="54" y="204" fill="#245ca9" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">01</text>
+<text x="91" y="206" fill="#16253c" font-size="26" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Sources, ingestion and Delta Lake</text>
+<text x="55" y="236" fill="#475d75" font-size="16" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">The same AIS path processes live messages and replay files. Spark stores streaming checkpoints alongside Bronze, Silver and Gold on /lakehouse.</text>
+<text x="55" y="274" fill="#16253c" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Source</text>
+<text x="415" y="274" fill="#16253c" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Ingestion</text>
+<text x="775" y="274" fill="#16253c" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Kafka · KRaft</text>
+<text x="1135" y="274" fill="#16253c" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Bronze · Delta Lake</text>
+<text x="1495" y="274" fill="#16253c" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Silver · Delta Lake</text>
+<g class="card" data-box="55 291 330 82">
+<rect x="55" y="291" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="55" y="302" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="70" y="316" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">AISstream</text>
+<text x="70" y="338" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Live AIS via WebSocket</text>
+<text x="70" y="354" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gibraltar and Tanger Med area</text>
+</g>
+<g class="card" data-box="55 384 330 82">
+<rect x="55" y="384" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="55" y="395" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="70" y="409" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">AIS replay files</text>
+<text x="70" y="431" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Sample or recorded .ndjson.gz</text>
+<text x="70" y="447" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Optional AIS recorder writes hourly files</text>
+</g>
+<g class="card" data-box="55 477 330 82">
+<rect x="55" y="477" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="55" y="488" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="70" y="502" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Open-Meteo Marine API</text>
+<text x="70" y="524" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Forecasts for configured grid points</text>
+</g>
+<g class="card" data-box="55 570 330 82">
+<rect x="55" y="570" width="330" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="55" y="581" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="70" y="595" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Port-ops PostgreSQL</text>
+<text x="70" y="617" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Simulator writes vessels and port calls</text>
+<text x="70" y="633" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Erasure requests originate here</text>
+</g>
+<g class="card" data-box="55 663 330 82">
+<rect x="55" y="663" width="330" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="55" y="674" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="70" y="688" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">DMA archive and reference data</text>
+<text x="70" y="710" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Danish AIS CSVs, ports, MID flags</text>
+<text x="70" y="726" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">and configured maritime zones</text>
+</g>
+<g class="card" data-box="415 291 330 82">
+<rect x="415" y="291" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="415" y="302" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="430" y="316" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">NiFi · ais_live</text>
+<text x="430" y="338" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Receives WebSocket frames</text>
+<text x="430" y="354" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Publishes AIS messages</text>
+</g>
+<g class="card" data-box="415 384 330 82">
+<rect x="415" y="384" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="415" y="395" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="430" y="409" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">NiFi · ais_replay</text>
+<text x="430" y="431" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Reads, decompresses and throttles files</text>
+<text x="430" y="447" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Preserves original AIS event time</text>
+</g>
+<g class="card" data-box="415 477 330 82">
+<rect x="415" y="477" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="415" y="488" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="430" y="502" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">NiFi · weather_poll</text>
+<text x="430" y="524" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Polls hourly and splits the response</text>
+</g>
+<g class="card" data-box="415 570 330 82">
+<rect x="415" y="570" width="330" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="415" y="581" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="430" y="595" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Kafka Connect + Debezium</text>
+<text x="430" y="617" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">PostgreSQL WAL via pgoutput</text>
+<text x="430" y="633" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Streams change data capture (CDC)</text>
+</g>
+<g class="card" data-box="415 663 330 82">
+<rect x="415" y="663" width="330" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="415" y="674" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="430" y="688" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Spark landing loader</text>
+<text x="430" y="710" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Imports /lakehouse/landing CSVs</text>
+<text x="430" y="726" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">and repository reference files</text>
+</g>
+<g class="card" data-box="775 323 330 82">
+<rect x="775" y="323" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="775" y="334" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="790" y="348" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ais.raw</text>
+<text x="790" y="370" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Live, replay and test-injected AIS</text>
+<text x="790" y="386" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">NiFi errors can route to ais.dlq</text>
+</g>
+<g class="card" data-box="775 477 330 82">
+<rect x="775" y="477" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="775" y="488" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="790" y="502" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">weather.marine.raw</text>
+<text x="790" y="524" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Marine forecast payloads</text>
+</g>
+<g class="card" data-box="775 570 330 82">
+<rect x="775" y="570" width="330" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="775" y="581" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="790" y="595" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">portops.public.*</text>
+<text x="790" y="617" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">vessel_registry, port_calls,</text>
+<text x="790" y="633" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">erasure_requests</text>
+</g>
+<g class="card" data-box="1135 323 330 82">
+<rect x="1135" y="323" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="1135" y="334" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="1150" y="348" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">AIS Bronze stream</text>
+<text x="1150" y="370" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">bronze.ais_raw</text>
+<text x="1150" y="386" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Raw payloads, Kafka offsets and tokens</text>
+</g>
+<g class="card" data-box="1135 477 330 82">
+<rect x="1135" y="477" width="330" height="82" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="1135" y="488" width="4" height="60" rx="2" fill="#245ca9" stroke="none"/>
+<text x="1150" y="502" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Weather Bronze stream</text>
+<text x="1150" y="524" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">bronze.weather_marine_raw</text>
+<text x="1150" y="540" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Stored as raw forecast events</text>
+</g>
+<g class="card" data-box="1135 570 330 82">
+<rect x="1135" y="570" width="330" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1135" y="581" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1150" y="595" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">CDC Bronze stream</text>
+<text x="1150" y="617" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">bronze.portops_cdc_*</text>
+<text x="1150" y="633" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Raw change envelopes and offsets</text>
+</g>
+<g class="card" data-box="1135 663 330 82">
+<rect x="1135" y="663" width="330" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="1135" y="674" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="1150" y="688" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Archive and reference tables</text>
+<text x="1150" y="710" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ais_history_dk, ref_ports, ref_mid_flag,</text>
+<text x="1150" y="726" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ref_zones</text>
+</g>
+<g class="card" data-box="1495 323 330 82">
+<rect x="1495" y="323" width="330" height="82" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="1495" y="334" width="4" height="60" rx="2" fill="#08746b" stroke="none"/>
+<text x="1510" y="348" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Silver AIS · stream / backfill</text>
+<text x="1510" y="370" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Clean, deduplicate, zone-tag and validate</text>
+<text x="1510" y="386" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Positions, SCD2 statics and quarantine</text>
+</g>
+<g class="card" data-box="1495 570 330 82">
+<rect x="1495" y="570" width="330" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1495" y="581" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1510" y="595" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Silver CDC · MERGE</text>
+<text x="1510" y="617" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Pseudonymized vessels and port calls</text>
+<text x="1510" y="633" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">plus erasure requests</text>
+</g>
+<g class="card" data-box="1495 663 330 82">
+<rect x="1495" y="663" width="330" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="1495" y="674" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="1510" y="688" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Danish AIS · Silver backfill</text>
+<text x="1510" y="710" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">silver.ais_position_dk</text>
+<text x="1510" y="726" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Clean historical positions for ETA</text>
+</g>
+<polyline points="388,332 410,332" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<polyline points="388,425 410,425" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<polyline points="388,518 410,518" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<polyline points="388,611 410,611" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<polyline points="388,704 410,704" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<polyline points="748,332 759,332 759,349 770,349" fill="none" stroke="#245ca9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-245ca9)"/>
+<polyline points="748,425 759,425 759,378 770,378" fill="none" stroke="#245ca9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-245ca9)"/>
+<polyline points="1108,364 1130,364" fill="none" stroke="#245ca9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-245ca9)"/>
+<polyline points="1468,364 1490,364" fill="none" stroke="#245ca9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-245ca9)"/>
+<polyline points="748,518 770,518" fill="none" stroke="#245ca9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-245ca9)"/>
+<polyline points="1108,518 1130,518" fill="none" stroke="#245ca9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-245ca9)"/>
+<polyline points="748,611 770,611" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1108,611 1130,611" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1468,611 1490,611" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="748,704 1130,704" fill="none" stroke="#8a560d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-8a560d)"/>
+<polyline points="1468,704 1490,704" fill="none" stroke="#8a560d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-8a560d)"/>
+<text x="825" y="691" fill="#8a560d" font-size="13" font-weight="600" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Direct batch import</text>
+<text x="1496" y="436" fill="#475d75" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Silver also writes quality results to Gold and ops.</text>
+<text x="1496" y="458" fill="#475d75" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Identity is stored in the restricted PostgreSQL vault.</text>
+<text x="1496" y="498" fill="#475d75" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Reference zones feed Silver AIS.</text>
+<text x="1496" y="520" fill="#475d75" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Reference ports feed Gold batch.</text>
+<rect x="28" y="807" width="1824" height="448" rx="18" fill="#ffffff" stroke="#dce5ef"/>
+<text x="54" y="845" fill="#245ca9" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">02</text>
+<text x="91" y="847" fill="#16253c" font-size="26" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Lambda analytics and dashboards</text>
+<text x="55" y="877" fill="#475d75" font-size="16" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">The speed and batch jobs read the same Silver AIS data. PostgreSQL serves operations and Spark SQL serves analytical dashboards.</text>
+<text x="55" y="907" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Input</text>
+<text x="355" y="907" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Spark job</text>
+<text x="655" y="907" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gold Delta tables</text>
+<text x="955" y="907" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Serving or query logic</text>
+<text x="1255" y="907" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">BI interface</text>
+<text x="1555" y="907" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Audience</text>
+<g class="card" data-box="55 948 270 82">
+<rect x="55" y="948" width="270" height="82" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="55" y="959" width="4" height="60" rx="2" fill="#08746b" stroke="none"/>
+<text x="70" y="973" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Silver AIS positions</text>
+<text x="70" y="995" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Event-time vessel positions</text>
+</g>
+<g class="card" data-box="355 948 270 82">
+<rect x="355" y="948" width="270" height="82" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="355" y="959" width="4" height="60" rx="2" fill="#08746b" stroke="none"/>
+<text x="370" y="973" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Speed layer</text>
+<text x="370" y="995" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Spark Structured Streaming</text>
+<text x="370" y="1011" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Minute/hour windows and AIS silence</text>
+</g>
+<g class="card" data-box="655 948 270 82">
+<rect x="655" y="948" width="270" height="82" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="655" y="959" width="4" height="60" rx="2" fill="#08746b" stroke="none"/>
+<text x="670" y="973" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gold real-time</text>
+<text x="670" y="995" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Minute and hourly traffic</text>
+<text x="670" y="1011" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Last positions and anomalies</text>
+</g>
+<g class="card" data-box="955 948 270 82">
+<rect x="955" y="948" width="270" height="82" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="955" y="959" width="4" height="60" rx="2" fill="#08746b" stroke="none"/>
+<text x="970" y="973" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">pg-meta · serving</text>
+<text x="970" y="995" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">rt: KPIs, positions, anomaly feed</text>
+<text x="970" y="1011" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ops: heartbeat, DQ and audits</text>
+</g>
+<g class="card" data-box="1255 948 270 82">
+<rect x="1255" y="948" width="270" height="82" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="1255" y="959" width="4" height="60" rx="2" fill="#08746b" stroke="none"/>
+<text x="1270" y="973" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Grafana</text>
+<text x="1270" y="995" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Read-only PostgreSQL connection</text>
+<text x="1270" y="1011" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">2 dashboards and 4 alerts</text>
+</g>
+<g class="card" data-box="1555 948 270 82">
+<rect x="1555" y="948" width="270" height="82" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="1555" y="959" width="4" height="60" rx="2" fill="#08746b" stroke="none"/>
+<text x="1570" y="973" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Operations</text>
+<text x="1570" y="995" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Live map and anomaly feed</text>
+<text x="1570" y="1011" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Pipeline health and alerts</text>
+</g>
+<polyline points="328,986 350,986" fill="none" stroke="#08746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-08746b)"/>
+<polyline points="628,986 650,986" fill="none" stroke="#08746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-08746b)"/>
+<polyline points="1228,986 1250,986" fill="none" stroke="#08746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-08746b)"/>
+<polyline points="1528,986 1550,986" fill="none" stroke="#08746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-08746b)"/>
+<polyline points="490,945 490,931 1090,931 1090,943" fill="none" stroke="#08746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-08746b)"/>
+<text x="790" y="926" fill="#08746b" font-size="12.5" font-weight="600" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">Direct writes</text>
+<g class="card" data-box="55 1060 270 82">
+<rect x="55" y="1060" width="270" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="55" y="1071" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="70" y="1085" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Silver AIS and port refs</text>
+<text x="70" y="1107" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Positions, statics and port locations</text>
+</g>
+<g class="card" data-box="355 1060 270 82">
+<rect x="355" y="1060" width="270" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="355" y="1071" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="370" y="1085" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Hourly batch layer</text>
+<text x="370" y="1107" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Exact counts, transits, congestion</text>
+<text x="370" y="1123" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">and batch anomaly rules</text>
+</g>
+<g class="card" data-box="655 1060 270 82">
+<rect x="655" y="1060" width="270" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="655" y="1071" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="670" y="1085" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gold batch</text>
+<text x="670" y="1107" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Hourly traffic, transits, congestion,</text>
+<text x="670" y="1123" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">batch state, cube and anomalies</text>
+</g>
+<g class="card" data-box="955 1060 270 82">
+<rect x="955" y="1060" width="270" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="955" y="1071" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="970" y="1085" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Unified traffic view</text>
+<text x="970" y="1107" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Batch before the batch watermark</text>
+<text x="970" y="1123" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Speed at or after the watermark</text>
+</g>
+<g class="card" data-box="1255 1060 270 82">
+<rect x="1255" y="1060" width="270" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="1255" y="1071" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="1270" y="1085" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Spark Thrift Server</text>
+<text x="1270" y="1107" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">SASL connection to Spark SQL</text>
+<text x="1270" y="1123" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Delta tables and views via Derby</text>
+</g>
+<g class="card" data-box="1555 1060 270 82">
+<rect x="1555" y="1060" width="270" height="82" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="1555" y="1071" width="4" height="60" rx="2" fill="#8a560d" stroke="none"/>
+<text x="1570" y="1085" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Superset</text>
+<text x="1570" y="1107" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">4 dashboards: traffic, anomalies,</text>
+<text x="1570" y="1123" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ETA performance, quality/governance</text>
+</g>
+<polyline points="328,1101 350,1101" fill="none" stroke="#8a560d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-8a560d)"/>
+<polyline points="628,1101 650,1101" fill="none" stroke="#8a560d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-8a560d)"/>
+<polyline points="928,1101 950,1101" fill="none" stroke="#8a560d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-8a560d)"/>
+<polyline points="1228,1101 1250,1101" fill="none" stroke="#8a560d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-8a560d)"/>
+<polyline points="1528,1101 1550,1101" fill="none" stroke="#8a560d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-8a560d)"/>
+<polyline points="928,1006 941,1006 941,1045 1090,1045 1090,1055" fill="none" stroke="#08746b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-08746b)"/>
+<g class="card" data-box="55 1157 270 82">
+<rect x="55" y="1157" width="270" height="82" rx="9" fill="#edf2f7" stroke="none"/>
+<rect x="55" y="1168" width="4" height="60" rx="2" fill="#526b84" stroke="none"/>
+<text x="70" y="1182" fill="#526b84" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Hourly Delta outputs</text>
+<text x="70" y="1204" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gold hourly speed and batch</text>
+<text x="70" y="1220" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">plus Silver replay evidence</text>
+</g>
+<g class="card" data-box="355 1157 270 82">
+<rect x="355" y="1157" width="270" height="82" rx="9" fill="#edf2f7" stroke="none"/>
+<rect x="355" y="1168" width="4" height="60" rx="2" fill="#526b84" stroke="none"/>
+<text x="370" y="1182" fill="#526b84" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Reconciliation</text>
+<text x="370" y="1204" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Checks hourly gaps and advances</text>
+<text x="370" y="1220" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">the batch watermark</text>
+</g>
+<g class="card" data-box="655 1157 270 82">
+<rect x="655" y="1157" width="270" height="82" rx="9" fill="#edf2f7" stroke="none"/>
+<rect x="655" y="1168" width="4" height="60" rx="2" fill="#526b84" stroke="none"/>
+<text x="670" y="1182" fill="#526b84" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gold reconciliation audit</text>
+<text x="670" y="1204" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Discrepancies and status for BI</text>
+</g>
+<g class="card" data-box="955 1157 270 82">
+<rect x="955" y="1157" width="270" height="82" rx="9" fill="#edf2f7" stroke="none"/>
+<rect x="955" y="1168" width="4" height="60" rx="2" fill="#526b84" stroke="none"/>
+<text x="970" y="1182" fill="#526b84" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ops.reconciliation</text>
+<text x="970" y="1204" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Serving copy for Grafana</text>
+</g>
+<polyline points="328,1198 350,1198" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<polyline points="628,1198 650,1198" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<polyline points="490,1241 490,1247 1090,1247 1090,1242" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-526b84)"/>
+<text x="1256" y="1187" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Thrift also exposes the cube, anomalies,</text>
+<text x="1256" y="1210" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ETA outputs, DQ and reconciliation.</text>
+<text x="1256" y="1233" fill="#475d75" font-size="14" font-weight="400" font-family="Segoe UI, Arial, sans-serif">Enable Gold queries in STREAMING_QUERIES for live metrics.</text>
+<rect x="28" y="1276" width="1824" height="513" rx="18" fill="#ffffff" stroke="#dce5ef"/>
+<text x="54" y="1314" fill="#245ca9" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">03</text>
+<text x="91" y="1316" fill="#16253c" font-size="26" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Workflow control, ETA and governance</text>
+<text x="55" y="1346" fill="#475d75" font-size="16" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Airflow submits Spark jobs. The Compose development defaults disable automatic DAG scheduling.</text>
+<text x="55" y="1371" fill="#6943a5" font-size="15" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">HOURLY PIPELINE  /  straitwatch_pipeline</text>
+<text x="55" y="1504" fill="#6943a5" font-size="15" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">DAILY ETA  /  straitwatch_ml_daily</text>
+<text x="55" y="1637" fill="#6943a5" font-size="15" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">DAILY GOVERNANCE  /  straitwatch_governance_daily</text>
+<g class="card" data-box="55 1382 270 82">
+<rect x="55" y="1382" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="55" y="1393" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="70" y="1407" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Readiness checks</text>
+<text x="70" y="1429" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Streaming heartbeat and Kafka</text>
+</g>
+<g class="card" data-box="355 1382 270 82">
+<rect x="355" y="1382" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="355" y="1393" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="370" y="1407" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Silver maintenance</text>
+<text x="370" y="1429" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Compact selected Delta tables</text>
+</g>
+<g class="card" data-box="655 1382 270 82">
+<rect x="655" y="1382" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="655" y="1393" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="670" y="1407" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Great Expectations + DQ gate</text>
+<text x="670" y="1429" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Validate the window and check</text>
+<text x="670" y="1445" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">stream quality thresholds</text>
+</g>
+<g class="card" data-box="955 1382 270 82">
+<rect x="955" y="1382" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="955" y="1393" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="970" y="1407" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gold batch</text>
+<text x="970" y="1429" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Materialize hourly outputs</text>
+</g>
+<g class="card" data-box="1255 1382 270 82">
+<rect x="1255" y="1382" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1255" y="1393" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1270" y="1407" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Reconciliation and cube</text>
+<text x="1270" y="1429" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Compare speed and batch,</text>
+<text x="1270" y="1445" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">then build the traffic cube</text>
+</g>
+<g class="card" data-box="1555 1382 270 82">
+<rect x="1555" y="1382" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1555" y="1393" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1570" y="1407" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Serving and catalog stages</text>
+<text x="1570" y="1429" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Placeholders in the hourly DAG</text>
+</g>
+<polyline points="328,1423 350,1423" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="628,1423 650,1423" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="928,1423 950,1423" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1228,1423 1250,1423" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1528,1423 1550,1423" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<text x="656" y="1485" fill="#a43d4e" font-size="13.5" font-weight="600" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">A blocking DQ result stops downstream tasks and writes a critical alert to ops.alerts.</text>
+<g class="card" data-box="55 1515 270 82">
+<rect x="55" y="1515" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="55" y="1526" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="70" y="1540" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Regional AIS data</text>
+<text x="70" y="1562" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Denmark / Skagen by default</text>
+<text x="70" y="1578" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gibraltar / G1 also configurable</text>
+</g>
+<g class="card" data-box="355 1515 270 82">
+<rect x="355" y="1515" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="355" y="1526" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="370" y="1540" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Build ETA training set</text>
+<text x="370" y="1562" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Crossing labels and features</text>
+<text x="370" y="1578" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Time-based train / valid / test</text>
+</g>
+<g class="card" data-box="655 1515 270 82">
+<rect x="655" y="1515" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="655" y="1526" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="670" y="1540" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Train Spark GBT</text>
+<text x="670" y="1562" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Compare MAE with distance/speed</text>
+<text x="670" y="1578" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">baseline and write gold.ml_eval</text>
+</g>
+<g class="card" data-box="955 1515 270 82">
+<rect x="955" y="1515" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="955" y="1526" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="970" y="1540" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">MLflow registry</text>
+<text x="970" y="1562" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Register challenger and promote at</text>
+<text x="970" y="1578" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">MAE ≤ 95% of current champion</text>
+</g>
+<g class="card" data-box="1255 1515 270 82">
+<rect x="1255" y="1515" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1255" y="1526" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1270" y="1540" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Smoke-score champion</text>
+<text x="1270" y="1562" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Load champion in a fresh job</text>
+<text x="1270" y="1578" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">and score held-out data</text>
+</g>
+<g class="card" data-box="1555 1515 270 82">
+<rect x="1555" y="1515" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1555" y="1526" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1570" y="1540" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Gold ETA predictions</text>
+<text x="1570" y="1562" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Predicted, actual and baseline ETA</text>
+<text x="1570" y="1578" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">available through Thrift to Superset</text>
+</g>
+<polyline points="328,1556 350,1556" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="628,1556 650,1556" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="928,1556 950,1556" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1228,1556 1250,1556" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1528,1556 1550,1556" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<text x="956" y="1615" fill="#475d75" font-size="13.5" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">MLflow tracks runs in pg-meta and serves artifacts from /lakehouse/mlflow/artifacts.</text>
+<g class="card" data-box="55 1648 270 82">
+<rect x="55" y="1648" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="55" y="1659" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="70" y="1673" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Retention</text>
+<text x="70" y="1695" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Policy-based Delta cleanup</text>
+<text x="70" y="1711" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Dry-run is the default</text>
+</g>
+<g class="card" data-box="355 1648 270 82">
+<rect x="355" y="1648" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="355" y="1659" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="370" y="1673" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Process CDC erasure</text>
+<text x="370" y="1695" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Read silver.erasure_requests</text>
+<text x="370" y="1711" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">and add a token to vault.subject_optout</text>
+</g>
+<g class="card" data-box="655 1648 270 82">
+<rect x="655" y="1648" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="655" y="1659" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="670" y="1673" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Apply erasure</text>
+<text x="670" y="1695" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Delete from port-ops, Delta, serving</text>
+<text x="670" y="1711" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">and vault, then purge old files</text>
+</g>
+<g class="card" data-box="955 1648 270 82">
+<rect x="955" y="1648" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="955" y="1659" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="970" y="1673" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Verify and audit</text>
+<text x="970" y="1695" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Check remaining rows and evidence</text>
+<text x="970" y="1711" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Track status in ops.erasure_audit</text>
+</g>
+<g class="card" data-box="1255 1648 270 82">
+<rect x="1255" y="1648" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1255" y="1659" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1270" y="1673" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Synchronize catalog</text>
+<text x="1270" y="1695" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Ownership, descriptions and PII tags</text>
+<text x="1270" y="1711" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">from the table registry</text>
+</g>
+<g class="card" data-box="1555 1648 270 82">
+<rect x="1555" y="1648" width="270" height="82" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1555" y="1659" width="4" height="60" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1570" y="1673" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Catalog and lineage</text>
+<text x="1570" y="1695" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Versioned glossary, lineage,</text>
+<text x="1570" y="1711" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">dictionary and subject access view</text>
+</g>
+<polyline points="328,1689 350,1689" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="628,1689 650,1689" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="928,1689 950,1689" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1228,1689 1250,1689" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="1528,1689 1550,1689" fill="none" stroke="#6943a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip-6943a5)"/>
+<polyline points="790,1733 790,1755 490,1755 490,1734" fill="none" stroke="#526b84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#tip-526b84)"/>
+<text x="808" y="1760" fill="#475d75" font-size="13.5" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Source status changes return via Debezium. Bronze and Silver check the opt-out list to prevent reingestion.</text>
+<rect x="28" y="1810" width="1824" height="326" rx="18" fill="#ffffff" stroke="#dce5ef"/>
+<text x="54" y="1848" fill="#245ca9" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">04</text>
+<text x="91" y="1850" fill="#16253c" font-size="26" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Docker Compose topology and access</text>
+<text x="55" y="1880" fill="#475d75" font-size="16" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Services shown by their Compose network memberships. The Delta volume provides shared storage across network boundaries.</text>
+<g class="card" data-box="55 1901 427 98">
+<rect x="55" y="1901" width="427" height="98" rx="9" fill="#ebf3ff" stroke="none"/>
+<rect x="55" y="1912" width="4" height="76" rx="2" fill="#245ca9" stroke="none"/>
+<text x="70" y="1926" fill="#245ca9" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">ingest network</text>
+<text x="70" y="1948" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">NiFi · optional AIS recorder</text>
+<text x="70" y="1964" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Kafka and Kafka Connect also join data.</text>
+</g>
+<g class="card" data-box="502 1901 427 98">
+<rect x="502" y="1901" width="427" height="98" rx="9" fill="#e6f6f2" stroke="none"/>
+<rect x="502" y="1912" width="4" height="76" rx="2" fill="#08746b" stroke="none"/>
+<text x="517" y="1926" fill="#08746b" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">data network</text>
+<text x="517" y="1948" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">pg-ops · Spark master, worker and streaming</text>
+<text x="517" y="1964" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Airflow · MLflow · Kafka · Kafka Connect · pg-meta</text>
+</g>
+<g class="card" data-box="949 1901 427 98">
+<rect x="949" y="1901" width="427" height="98" rx="9" fill="#fff4df" stroke="none"/>
+<rect x="949" y="1912" width="4" height="76" rx="2" fill="#8a560d" stroke="none"/>
+<text x="964" y="1926" fill="#8a560d" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">bi network</text>
+<text x="964" y="1948" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Spark Thrift · Superset · Grafana</text>
+<text x="964" y="1964" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">pg-meta also joins data.</text>
+</g>
+<g class="card" data-box="1396 1901 427 98">
+<rect x="1396" y="1901" width="427" height="98" rx="9" fill="#f2ecff" stroke="none"/>
+<rect x="1396" y="1912" width="4" height="76" rx="2" fill="#6943a5" stroke="none"/>
+<text x="1411" y="1926" fill="#6943a5" font-size="17" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">pg-meta databases</text>
+<text x="1411" y="1948" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">serving: rt, ops and restricted vault</text>
+<text x="1411" y="1964" fill="#16253c" font-size="13.6" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Separate databases for Airflow, MLflow and Superset</text>
+</g>
+<text x="55" y="2028" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Storage</text>
+<text x="55" y="2051" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Persistent lakehouse volume with Delta tables,</text>
+<text x="55" y="2071" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">checkpoints, Derby catalog and ML artifacts.</text>
+<text x="502" y="2028" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Spark runtime</text>
+<text x="502" y="2051" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Development defaults to local[2]. Spark jobs can</text>
+<text x="502" y="2071" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">target the standalone master and worker in Compose.</text>
+<text x="949" y="2028" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Access boundaries</text>
+<text x="949" y="2051" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">BI services have access to pg-meta or Thrift on bi.</text>
+<text x="949" y="2071" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Kafka and pg-ops are on separate networks.</text>
+<text x="1396" y="2028" fill="#16253c" font-size="16" font-weight="700" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Credentials and roles</text>
+<text x="1396" y="2051" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Docker secrets, Kafka SASL/ACLs, PostgreSQL roles,</text>
+<text x="1396" y="2071" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Thrift SASL and peppered vessel pseudonyms.</text>
+<text x="55" y="2112" fill="#16253c" font-size="15" font-weight="600" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Compose profiles   core: ingestion and storage  ·  stream: Spark streaming and Grafana  ·  serve: Thrift and Superset  ·  orch: Airflow and MLflow  ·  rec: optional AIS recorder</text>
+<text x="55" y="2173" fill="#475d75" font-size="14" font-weight="400" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Repository sources   docker-compose.yml  ·  config/lineage.yaml  ·  dags/  ·  src/straitwatch/  ·  sql/ddl/40_views.sql  ·  docs/</text>
+<text x="1825" y="2173" fill="#245ca9" font-size="14" font-weight="700" text-anchor="end" font-family="Segoe UI, Arial, sans-serif">STRAITWATCH</text>
+</svg>

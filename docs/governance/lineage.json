@@ -1,0 +1,837 @@
+[
+ {
+  "from": "src:aisstream (WebSocket)",
+  "to": "job:nifi_aisstream",
+  "kind": "ingest"
+ },
+ {
+  "from": "job:nifi_aisstream",
+  "to": "kafka:ais.raw",
+  "kind": "ingest"
+ },
+ {
+  "from": "src:AIS recordings (ndjson.gz)",
+  "to": "job:replay_recordings",
+  "kind": "ingest"
+ },
+ {
+  "from": "job:replay_recordings",
+  "to": "kafka:ais.raw",
+  "kind": "ingest"
+ },
+ {
+  "from": "src:portops.vessel_registry",
+  "to": "job:debezium_portops",
+  "kind": "cdc"
+ },
+ {
+  "from": "src:portops.port_calls",
+  "to": "job:debezium_portops",
+  "kind": "cdc"
+ },
+ {
+  "from": "src:portops.erasure_requests",
+  "to": "job:debezium_portops",
+  "kind": "cdc"
+ },
+ {
+  "from": "job:debezium_portops",
+  "to": "kafka:portops.public.vessel_registry",
+  "kind": "cdc"
+ },
+ {
+  "from": "job:debezium_portops",
+  "to": "kafka:portops.public.port_calls",
+  "kind": "cdc"
+ },
+ {
+  "from": "job:debezium_portops",
+  "to": "kafka:portops.public.erasure_requests",
+  "kind": "cdc"
+ },
+ {
+  "from": "src:Open-Meteo marine API",
+  "to": "job:nifi_weather",
+  "kind": "ingest"
+ },
+ {
+  "from": "job:nifi_weather",
+  "to": "kafka:weather.marine.raw",
+  "kind": "ingest"
+ },
+ {
+  "from": "src:DMA AIS archive (CSV)",
+  "to": "job:landing_loader",
+  "kind": "batch"
+ },
+ {
+  "from": "src:reference files",
+  "to": "job:landing_loader",
+  "kind": "batch"
+ },
+ {
+  "from": "job:landing_loader",
+  "to": "bronze.ais_history_dk",
+  "kind": "batch"
+ },
+ {
+  "from": "job:landing_loader",
+  "to": "bronze.ref_mid_flag",
+  "kind": "batch"
+ },
+ {
+  "from": "job:landing_loader",
+  "to": "bronze.ref_ports",
+  "kind": "batch"
+ },
+ {
+  "from": "job:landing_loader",
+  "to": "bronze.ref_zones",
+  "kind": "batch"
+ },
+ {
+  "from": "kafka:ais.raw",
+  "to": "job:bronze_ais",
+  "kind": "stream"
+ },
+ {
+  "from": "job:bronze_ais",
+  "to": "bronze.ais_raw",
+  "kind": "stream"
+ },
+ {
+  "from": "kafka:portops.public.vessel_registry",
+  "to": "job:bronze_cdc",
+  "kind": "stream"
+ },
+ {
+  "from": "kafka:portops.public.port_calls",
+  "to": "job:bronze_cdc",
+  "kind": "stream"
+ },
+ {
+  "from": "kafka:portops.public.erasure_requests",
+  "to": "job:bronze_cdc",
+  "kind": "stream"
+ },
+ {
+  "from": "job:bronze_cdc",
+  "to": "bronze.portops_cdc_vessel_registry",
+  "kind": "stream"
+ },
+ {
+  "from": "job:bronze_cdc",
+  "to": "bronze.portops_cdc_port_calls",
+  "kind": "stream"
+ },
+ {
+  "from": "job:bronze_cdc",
+  "to": "bronze.portops_cdc_erasure_requests",
+  "kind": "stream"
+ },
+ {
+  "from": "kafka:weather.marine.raw",
+  "to": "job:bronze_weather",
+  "kind": "stream"
+ },
+ {
+  "from": "job:bronze_weather",
+  "to": "bronze.weather_marine_raw",
+  "kind": "stream"
+ },
+ {
+  "from": "bronze.ais_raw",
+  "to": "job:silver_ais",
+  "kind": "stream"
+ },
+ {
+  "from": "bronze.ref_zones",
+  "to": "job:silver_ais",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_ais",
+  "to": "silver.ais_position",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_ais",
+  "to": "silver.ais_static",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_ais",
+  "to": "silver.ais_quarantine",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_ais",
+  "to": "gold.dq_results",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_ais",
+  "to": "pg:vault.vessel_identity",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_ais",
+  "to": "pg:ops.dq_results",
+  "kind": "stream"
+ },
+ {
+  "from": "bronze.portops_cdc_vessel_registry",
+  "to": "job:silver_cdc",
+  "kind": "stream"
+ },
+ {
+  "from": "bronze.portops_cdc_port_calls",
+  "to": "job:silver_cdc",
+  "kind": "stream"
+ },
+ {
+  "from": "bronze.portops_cdc_erasure_requests",
+  "to": "job:silver_cdc",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_cdc",
+  "to": "silver.vessel_registry",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_cdc",
+  "to": "silver.port_calls",
+  "kind": "stream"
+ },
+ {
+  "from": "job:silver_cdc",
+  "to": "silver.erasure_requests",
+  "kind": "stream"
+ },
+ {
+  "from": "bronze.ais_raw",
+  "to": "job:silver_backfill",
+  "kind": "batch"
+ },
+ {
+  "from": "bronze.ais_history_dk",
+  "to": "job:silver_backfill",
+  "kind": "batch"
+ },
+ {
+  "from": "job:silver_backfill",
+  "to": "silver.ais_position",
+  "kind": "batch"
+ },
+ {
+  "from": "job:silver_backfill",
+  "to": "silver.ais_static",
+  "kind": "batch"
+ },
+ {
+  "from": "job:silver_backfill",
+  "to": "silver.ais_quarantine",
+  "kind": "batch"
+ },
+ {
+  "from": "job:silver_backfill",
+  "to": "silver.ais_position_dk",
+  "kind": "batch"
+ },
+ {
+  "from": "job:silver_backfill",
+  "to": "gold.dq_results",
+  "kind": "batch"
+ },
+ {
+  "from": "silver.ais_position",
+  "to": "job:gold_rt",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "gold.traffic_minute_rt",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "gold.traffic_hourly_rt",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "gold.vessel_last_position",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "gold.anomaly_events",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "pg:rt.kpi_minute",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "pg:rt.vessel_last_position",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "pg:rt.anomaly_feed",
+  "kind": "stream"
+ },
+ {
+  "from": "job:gold_rt",
+  "to": "pg:ops.pipeline_heartbeat",
+  "kind": "stream"
+ },
+ {
+  "from": "silver.ais_position",
+  "to": "job:gold_batch",
+  "kind": "batch"
+ },
+ {
+  "from": "silver.ais_static",
+  "to": "job:gold_batch",
+  "kind": "batch"
+ },
+ {
+  "from": "bronze.ref_ports",
+  "to": "job:gold_batch",
+  "kind": "batch"
+ },
+ {
+  "from": "job:gold_batch",
+  "to": "gold.traffic_hourly_batch",
+  "kind": "batch"
+ },
+ {
+  "from": "job:gold_batch",
+  "to": "gold.transits",
+  "kind": "batch"
+ },
+ {
+  "from": "job:gold_batch",
+  "to": "gold.congestion_hourly",
+  "kind": "batch"
+ },
+ {
+  "from": "job:gold_batch",
+  "to": "gold.batch_state",
+  "kind": "batch"
+ },
+ {
+  "from": "gold.traffic_hourly_batch",
+  "to": "job:reconcile",
+  "kind": "batch"
+ },
+ {
+  "from": "gold.traffic_hourly_rt",
+  "to": "job:reconcile",
+  "kind": "batch"
+ },
+ {
+  "from": "silver.ais_position",
+  "to": "job:reconcile",
+  "kind": "batch"
+ },
+ {
+  "from": "job:reconcile",
+  "to": "gold.reconciliation_audit",
+  "kind": "batch"
+ },
+ {
+  "from": "job:reconcile",
+  "to": "pg:ops.reconciliation",
+  "kind": "batch"
+ },
+ {
+  "from": "silver.ais_position",
+  "to": "job:cube",
+  "kind": "batch"
+ },
+ {
+  "from": "gold.transits",
+  "to": "job:cube",
+  "kind": "batch"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "job:cube",
+  "kind": "batch"
+ },
+ {
+  "from": "job:cube",
+  "to": "gold.cube_traffic",
+  "kind": "batch"
+ },
+ {
+  "from": "gold.traffic_hourly_batch",
+  "to": "job:v_traffic_unified",
+  "kind": "view"
+ },
+ {
+  "from": "gold.traffic_hourly_rt",
+  "to": "job:v_traffic_unified",
+  "kind": "view"
+ },
+ {
+  "from": "gold.batch_state",
+  "to": "job:v_traffic_unified",
+  "kind": "view"
+ },
+ {
+  "from": "job:v_traffic_unified",
+  "to": "gold.v_traffic_unified",
+  "kind": "view"
+ },
+ {
+  "from": "bronze.ais_history_dk",
+  "to": "job:build_training_set",
+  "kind": "ml"
+ },
+ {
+  "from": "silver.ais_static",
+  "to": "job:build_training_set",
+  "kind": "ml"
+ },
+ {
+  "from": "job:build_training_set",
+  "to": "gold.eta_training_set",
+  "kind": "ml"
+ },
+ {
+  "from": "gold.eta_training_set",
+  "to": "job:train_eta",
+  "kind": "ml"
+ },
+ {
+  "from": "job:train_eta",
+  "to": "gold.ml_eval",
+  "kind": "ml"
+ },
+ {
+  "from": "job:train_eta",
+  "to": "mlflow:straitwatch_eta",
+  "kind": "ml"
+ },
+ {
+  "from": "gold.eta_training_set",
+  "to": "job:score_eta",
+  "kind": "ml"
+ },
+ {
+  "from": "mlflow:straitwatch_eta",
+  "to": "job:score_eta",
+  "kind": "ml"
+ },
+ {
+  "from": "job:score_eta",
+  "to": "gold.eta_predictions",
+  "kind": "ml"
+ },
+ {
+  "from": "silver.ais_position",
+  "to": "job:run_validation",
+  "kind": "quality"
+ },
+ {
+  "from": "job:run_validation",
+  "to": "gold.dq_results",
+  "kind": "quality"
+ },
+ {
+  "from": "job:run_validation",
+  "to": "pg:ops.dq_results",
+  "kind": "quality"
+ },
+ {
+  "from": "silver.erasure_requests",
+  "to": "job:erasure",
+  "kind": "gdpr"
+ },
+ {
+  "from": "job:erasure",
+  "to": "pg:ops.erasure_audit",
+  "kind": "gdpr"
+ },
+ {
+  "from": "gold.v_traffic_unified",
+  "to": "chart:Messages AIS (batch + vitesse)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Messages AIS (batch + vitesse)",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.v_traffic_unified",
+  "to": "chart:Transits à la porte G1 (EB + WB)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Transits à la porte G1 (EB + WB)",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.congestion_hourly",
+  "to": "chart:Indice de congestion (Tanger Med)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Indice de congestion (Tanger Med)",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.v_traffic_unified",
+  "to": "chart:Messages par heure — couche batch vs vitesse (Lambda)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Messages par heure — couche batch vs vitesse (Lambda)",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.v_traffic_unified",
+  "to": "chart:Messages par zone",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Messages par zone",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.v_traffic_unified",
+  "to": "chart:Transits horaires par direction (EB / WB)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Transits horaires par direction (EB / WB)",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.cube_traffic",
+  "to": "chart:Cube : messages par heure du jour × type de navire",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Cube : messages par heure du jour × type de navire",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.cube_traffic",
+  "to": "chart:Cube : navires par jour × zone × type",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Cube : navires par jour × zone × type",
+  "to": "superset:sw-executive",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "chart:Anomalies détectées",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Anomalies détectées",
+  "to": "superset:sw-anomalies",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "chart:Navires concernés",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Navires concernés",
+  "to": "superset:sw-anomalies",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "chart:Répartition par type",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Répartition par type",
+  "to": "superset:sw-anomalies",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "chart:Répartition par sévérité",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Répartition par sévérité",
+  "to": "superset:sw-anomalies",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "chart:Anomalies par heure et par type",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Anomalies par heure et par type",
+  "to": "superset:sw-anomalies",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "chart:Navires les plus signalés (top 10)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Navires les plus signalés (top 10)",
+  "to": "superset:sw-anomalies",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.anomaly_events",
+  "to": "chart:Journal des anomalies (les plus récentes)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Journal des anomalies (les plus récentes)",
+  "to": "superset:sw-anomalies",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:MAE modèle GBT (min, test)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:MAE modèle GBT (min, test)",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:MAE baseline naïve (min, test)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:MAE baseline naïve (min, test)",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:Prédictions à ± 5 min — GBT (%)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Prédictions à ± 5 min — GBT (%)",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:Prédictions évaluées (jeu de test)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Prédictions évaluées (jeu de test)",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:Erreur absolue moyenne par tranche de distance",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Erreur absolue moyenne par tranche de distance",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:Part des ETA à ± 5 min par tranche de distance",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Part des ETA à ± 5 min par tranche de distance",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:Erreur absolue moyenne par type de navire",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Erreur absolue moyenne par type de navire",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.ml_eval",
+  "to": "chart:Tableau d'évaluation (dernier run)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Tableau d'évaluation (dernier run)",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.eta_predictions",
+  "to": "chart:ETA prédites vs naïves (échantillon)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:ETA prédites vs naïves (échantillon)",
+  "to": "superset:sw-ml",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.dq_results",
+  "to": "chart:Succès GX moyen (%)",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Succès GX moyen (%)",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.dq_results",
+  "to": "chart:Lots bloqués par le contrôle qualité",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Lots bloqués par le contrôle qualité",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "silver.ais_quarantine",
+  "to": "chart:Lignes en quarantaine",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Lignes en quarantaine",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.reconciliation_audit",
+  "to": "chart:Réconciliations en FAIL",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Réconciliations en FAIL",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.dq_results",
+  "to": "chart:Taux de succès GX par lot",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Taux de succès GX par lot",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "silver.ais_quarantine",
+  "to": "chart:Quarantaine par motif",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Quarantaine par motif",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.reconciliation_audit",
+  "to": "chart:Écart relatif vitesse vs batch par heure",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Écart relatif vitesse vs batch par heure",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.reconciliation_audit",
+  "to": "chart:Statut des réconciliations",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Statut des réconciliations",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.reconciliation_audit",
+  "to": "chart:Audit de réconciliation",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Audit de réconciliation",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "gold.dq_results",
+  "to": "chart:Résultats des contrôles qualité",
+  "kind": "bi"
+ },
+ {
+  "from": "chart:Résultats des contrôles qualité",
+  "to": "superset:sw-quality",
+  "kind": "bi"
+ },
+ {
+  "from": "pg:ops.alerts",
+  "to": "grafana:sw-platform-health",
+  "kind": "monitoring"
+ },
+ {
+  "from": "pg:ops.dq_results",
+  "to": "grafana:sw-platform-health",
+  "kind": "monitoring"
+ },
+ {
+  "from": "pg:ops.pipeline_heartbeat",
+  "to": "grafana:sw-platform-health",
+  "kind": "monitoring"
+ },
+ {
+  "from": "pg:ops.reconciliation",
+  "to": "grafana:sw-platform-health",
+  "kind": "monitoring"
+ },
+ {
+  "from": "pg:rt.anomaly_feed",
+  "to": "grafana:sw-live-ops",
+  "kind": "monitoring"
+ },
+ {
+  "from": "pg:rt.kpi_minute",
+  "to": "grafana:sw-live-ops",
+  "kind": "monitoring"
+ },
+ {
+  "from": "pg:rt.vessel_last_position",
+  "to": "grafana:sw-live-ops",
+  "kind": "monitoring"
+ }
+]

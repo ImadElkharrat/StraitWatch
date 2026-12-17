@@ -1,0 +1,50 @@
+# T9.1 — lineage as code (fallback for OpenMetadata on the dev machine, ADR-010). One entry per job:
+# inputs → outputs. Node naming: <layer>.<table> = Delta table of the registry (validated by tools/gen_catalog.py),
+# kafka:<topic>, pg:<schema.table> (serving DB), src:<system>, superset:<dashboard slug>, grafana:<dashboard uid>,
+# mlflow:<model>. Dashboards are appended automatically from tools/superset_assets.py / tools/grafana_dashboards.py.
+jobs:
+  nifi_aisstream:        {kind: ingest,   inputs: ["src:aisstream (WebSocket)"],            outputs: ["kafka:ais.raw"]}
+  replay_recordings:     {kind: ingest,   inputs: ["src:AIS recordings (ndjson.gz)"],       outputs: ["kafka:ais.raw"]}
+  debezium_portops:      {kind: cdc,      inputs: ["src:portops.vessel_registry", "src:portops.port_calls",
+                                                   "src:portops.erasure_requests"],
+                          outputs: ["kafka:portops.public.vessel_registry", "kafka:portops.public.port_calls",
+                                    "kafka:portops.public.erasure_requests"]}
+  nifi_weather:          {kind: ingest,   inputs: ["src:Open-Meteo marine API"],            outputs: ["kafka:weather.marine.raw"]}
+  landing_loader:        {kind: batch,    inputs: ["src:DMA AIS archive (CSV)", "src:reference files"],
+                          outputs: ["bronze.ais_history_dk", "bronze.ref_mid_flag", "bronze.ref_ports", "bronze.ref_zones"]}
+  bronze_ais:            {kind: stream,   inputs: ["kafka:ais.raw"],                        outputs: ["bronze.ais_raw"]}
+  bronze_cdc:            {kind: stream,   inputs: ["kafka:portops.public.vessel_registry", "kafka:portops.public.port_calls",
+                                                   "kafka:portops.public.erasure_requests"],
+                          outputs: ["bronze.portops_cdc_vessel_registry", "bronze.portops_cdc_port_calls",
+                                    "bronze.portops_cdc_erasure_requests"]}
+  bronze_weather:        {kind: stream,   inputs: ["kafka:weather.marine.raw"],             outputs: ["bronze.weather_marine_raw"]}
+  silver_ais:            {kind: stream,   inputs: ["bronze.ais_raw", "bronze.ref_zones"],
+                          outputs: ["silver.ais_position", "silver.ais_static", "silver.ais_quarantine", "gold.dq_results",
+                                    "pg:vault.vessel_identity", "pg:ops.dq_results"]}
+  silver_cdc:            {kind: stream,   inputs: ["bronze.portops_cdc_vessel_registry", "bronze.portops_cdc_port_calls",
+                                                   "bronze.portops_cdc_erasure_requests"],
+                          outputs: ["silver.vessel_registry", "silver.port_calls", "silver.erasure_requests"]}
+  silver_backfill:       {kind: batch,    inputs: ["bronze.ais_raw", "bronze.ais_history_dk"],
+                          outputs: ["silver.ais_position", "silver.ais_static", "silver.ais_quarantine",
+                                    "silver.ais_position_dk", "gold.dq_results"]}
+  gold_rt:               {kind: stream,   inputs: ["silver.ais_position"],
+                          outputs: ["gold.traffic_minute_rt", "gold.traffic_hourly_rt", "gold.vessel_last_position",
+                                    "gold.anomaly_events", "pg:rt.kpi_minute", "pg:rt.vessel_last_position",
+                                    "pg:rt.anomaly_feed", "pg:ops.pipeline_heartbeat"]}
+  gold_batch:            {kind: batch,    inputs: ["silver.ais_position", "silver.ais_static", "bronze.ref_ports"],
+                          outputs: ["gold.traffic_hourly_batch", "gold.transits", "gold.congestion_hourly", "gold.batch_state"]}
+  reconcile:             {kind: batch,    inputs: ["gold.traffic_hourly_batch", "gold.traffic_hourly_rt", "silver.ais_position"],
+                          outputs: ["gold.reconciliation_audit", "pg:ops.reconciliation"]}
+  cube:                  {kind: batch,    inputs: ["silver.ais_position", "gold.transits", "gold.anomaly_events"],
+                          outputs: ["gold.cube_traffic"]}
+  v_traffic_unified:     {kind: view,     inputs: ["gold.traffic_hourly_batch", "gold.traffic_hourly_rt", "gold.batch_state"],
+                          outputs: ["gold.v_traffic_unified"]}
+  build_training_set:    {kind: ml,       inputs: ["bronze.ais_history_dk", "silver.ais_static"],
+                          outputs: ["gold.eta_training_set"]}
+  train_eta:             {kind: ml,       inputs: ["gold.eta_training_set"],
+                          outputs: ["gold.ml_eval", "mlflow:straitwatch_eta"]}
+  score_eta:             {kind: ml,       inputs: ["gold.eta_training_set", "mlflow:straitwatch_eta"],
+                          outputs: ["gold.eta_predictions"]}
+  run_validation:        {kind: quality,  inputs: ["silver.ais_position"],                  outputs: ["gold.dq_results", "pg:ops.dq_results"]}
+  erasure:               {kind: gdpr,     inputs: ["silver.erasure_requests"],              outputs: ["pg:ops.erasure_audit"]}
+# Gold tables are also read by the Spark Thrift Server → Superset datasets (added automatically).

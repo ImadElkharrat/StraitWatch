@@ -1,0 +1,17 @@
+# T8.3 — Grafana data source as code. Read-only service account; password read from the Docker secret.
+apiVersion: 1
+datasources:
+  - name: serving
+    uid: serving-pg
+    type: grafana-postgresql-datasource
+    url: pg-meta:5432
+    user: svc_grafana_ro
+    isDefault: true
+    jsonData:
+      database: serving
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+      timeInterval: 10s
+    secureJsonData:
+      password: $__file{/run/secrets/grafana_db_password}

@@ -1,0 +1,27 @@
+# T9.1 — business glossary (plan: AIS, MMSI, SOG, COG, Gate, Transit, Congestion index + project terms).
+terms:
+  AIS: >-
+    Automatic Identification System. VHF broadcast by ships (position, speed, course, identity), received by coastal
+    stations and satellites. Source of the live feed (aisstream) and of the Danish archive (DMA).
+  MMSI: >-
+    Maritime Mobile Service Identity, 9-digit radio identifier of a vessel. Personal data when the vessel is a leisure
+    or fishing craft that can single out its owner. Never stored in clear after Bronze: replaced by vessel_token.
+  vessel_token: >-
+    Pseudonym of an MMSI: first 16 hex characters of SHA-256(pepper | MMSI). The pepper is a Docker secret; the
+    token → identity mapping exists only in the vault (vault.vessel_identity). Same value in every layer.
+  SOG: Speed Over Ground, in knots (kn). 102.3 = not available.
+  COG: Course Over Ground, in degrees from true north. 360 = not available.
+  Gate: >-
+    Virtual line used to count crossings. G1 = meridian across the Strait of Gibraltar; Skagen gate (lon 10.6) for the
+    Danish ETA model (ADR-008).
+  Transit: One crossing of a gate by a vessel, with its direction (EB = eastbound, WB = westbound).
+  ETA at gate: Estimated minutes before a vessel crosses the gate (ML model vs physics baseline distance ÷ speed).
+  Congestion index: >-
+    Vessels with SOG < 1 kn in the Tanger Med approach/anchorage zone divided by the p90 baseline of the same
+    hour-of-week.
+  Anomaly: AIS_SILENCE (≥ 15 min without messages after SOG > 3 kn), POSITION_JUMP (implied speed > 60 kn), LOITERING.
+  Speed layer: Streaming path (seconds, approximate distinct counts) of the Lambda architecture.
+  Batch layer: Hourly Airflow path (exact counts), authoritative before the watermark (gold.batch_state).
+  Reconciliation: Relative difference speed vs batch per hour and metric; OK / WARN / FAIL (ADR-007).
+  Quarantine: Rows rejected by the blocking Great Expectations suite, kept with their reasons (silver.ais_quarantine).
+  Erasure request: GDPR Art. 17 request entered in the port-ops system, propagated by CDC, executed by the governance DAG.
