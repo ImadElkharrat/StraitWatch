@@ -1,0 +1,14 @@
+feature,importance
+naive_eta_min,0.65012
+dist_to_gate_nm,0.13327
+draught_m,0.07119
+lat_offset_nm,0.04412
+sog_kn,0.03447
+cog_sin,0.01778
+cog_cos,0.01170
+closing_speed_kn,0.00999
+length_m,0.00967
+ship_type_group (one-hot),0.00931
+hour_sin,0.00702
+hour_cos,0.00137
+direction (one-hot),0.00000
