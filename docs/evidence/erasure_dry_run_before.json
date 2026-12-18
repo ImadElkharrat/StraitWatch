@@ -1,0 +1,56 @@
+{
+ "dry_run": true,
+ "requests": [
+  {
+   "request_id": 1,
+   "subject_token": "a3797fdd2c874675",
+   "source_status": "IN_PROGRESS",
+   "lakehouse_before": {
+    "bronze.ais_raw": 14,
+    "silver.ais_position": 10,
+    "silver.ais_static": 1,
+    "silver.vessel_registry": 1,
+    "gold.vessel_last_position": 1,
+    "bronze.portops_cdc_vessel_registry": 1
+   },
+   "serving_before": {
+    "rt.vessel_last_position": 1,
+    "rt.anomaly_feed": 0,
+    "vault.vessel_identity": 1
+   },
+   "source_before": {
+    "portops.port_calls": 0,
+    "portops.vessel_registry": 1
+   },
+   "action": "would erase"
+  },
+  {
+   "request_id": 2,
+   "subject_token": "861a25288c0a5ecb",
+   "source_status": "PENDING",
+   "lakehouse_before": {
+    "bronze.ais_raw": 43,
+    "silver.ais_position": 37,
+    "silver.ais_static": 1,
+    "silver.ais_quarantine": 1,
+    "silver.port_calls": 1,
+    "silver.vessel_registry": 1,
+    "gold.vessel_last_position": 1,
+    "gold.anomaly_events": 3,
+    "bronze.portops_cdc_vessel_registry": 1,
+    "bronze.portops_cdc_port_calls": 4
+   },
+   "serving_before": {
+    "rt.vessel_last_position": 1,
+    "rt.anomaly_feed": 3,
+    "vault.vessel_identity": 1
+   },
+   "source_before": {
+    "portops.port_calls": 1,
+    "portops.vessel_registry": 1
+   },
+   "action": "would erase"
+  }
+ ],
+ "sweep": {}
+}

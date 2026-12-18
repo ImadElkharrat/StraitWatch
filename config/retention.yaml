@@ -1,0 +1,11 @@
+# Retention policy (plan §5.3, §7.6). Days unless stated. Enforced by batch/retention.py (WP9) and maintenance.
+bronze_days: 30
+silver_months: 12
+gold_months: 24
+quarantine_days: 30          # keeps raw payloads → same as Bronze
+vacuum_retain_hours: 168     # Delta time travel kept 7 days; demo override for erasure = 0 (WP9)
+erasure:                     # T9.3 — batch/erasure.py
+  vacuum_retain_hours: 0     # DEMO: files physically removed at once (needs retentionDurationCheck disabled, set in
+                             # spark-defaults). Production: 168 → physical removal at the next maintenance VACUUM,
+                             # within the documented window (see docs/governance/retention_policy.md)
+  sweep_days: 7              # re-purge Bronze CDC for recent DONE requests (late Debezium 'd' before-images)

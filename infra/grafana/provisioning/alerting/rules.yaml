@@ -1,0 +1,137 @@
+# T8.3 — Grafana alert rules as code (plan §8 WP8): stale heartbeat, no messages, reconciliation FAIL,
+# critical pipeline alert. Each rule: A = SQL on the serving DB, B = reduce(last), C = threshold.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: straitwatch-platform
+    folder: StraitWatch — Alertes   # own folder: alert provisioning runs before dashboard provisioning
+    interval: 1m
+    rules:
+      - uid: sw-heartbeat-stale
+        title: Heartbeat du streaming périmé (> 2 min)
+        condition: C
+        for: 1m
+        noDataState: Alerting          # no heartbeat at all = streaming down
+        execErrState: Error
+        labels: {severity: critical, team: role-C}
+        annotations:
+          summary: Le streaming n'a écrit aucun micro-lot depuis plus de 2 minutes (ops.pipeline_heartbeat).
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: serving-pg
+            model:
+              refId: A
+              editorMode: code
+              rawQuery: true
+              format: table
+              rawSql: >-
+                SELECT extract(epoch FROM (now() AT TIME ZONE 'utc' - max(updated_at))) / 60 AS age_min
+                FROM ops.pipeline_heartbeat
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [2]}}]
+
+      - uid: sw-no-messages
+        title: Aucun message traité depuis 2 min
+        condition: C
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        labels: {severity: critical, team: role-A}
+        annotations:
+          summary: Silver n'a traité aucune ligne sur les 2 dernières minutes (source / NiFi / Kafka arrêtés ?).
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: serving-pg
+            model:
+              refId: A
+              editorMode: code
+              rawQuery: true
+              format: table
+              rawSql: >-
+                SELECT count(*) AS active_batches FROM ops.pipeline_heartbeat
+                WHERE query = 'silver_ais' AND rows > 0
+                  AND updated_at > now() AT TIME ZONE 'utc' - interval '2 minutes'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: lt, params: [1]}}]
+
+      - uid: sw-reconciliation-fail
+        title: Réconciliation vitesse / batch en FAIL
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical, team: role-B}
+        annotations:
+          summary: La couche batch a moins de données que la couche vitesse (ADR-007) — watermark bloqué.
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: serving-pg
+            model:
+              refId: A
+              editorMode: code
+              rawQuery: true
+              format: table
+              rawSql: >-
+                SELECT count(*) AS fails FROM ops.reconciliation
+                WHERE status = 'FAIL' AND run_ts > now() AT TIME ZONE 'utc' - interval '1 hour'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+
+      - uid: sw-pipeline-critical
+        title: Alerte critique du pipeline (Airflow / qualité)
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical, team: role-C}
+        annotations:
+          summary: Une tâche Airflow a échoué ou le dq_gate a bloqué le pipeline (ops.alerts).
+        data:
+          - refId: A
+            relativeTimeRange: {from: 3600, to: 0}
+            datasourceUid: serving-pg
+            model:
+              refId: A
+              editorMode: code
+              rawQuery: true
+              format: table
+              rawSql: >-
+                SELECT count(*) AS critical_alerts FROM ops.alerts
+                WHERE severity = 'critical' AND created_at > now() AT TIME ZONE 'utc' - interval '1 hour'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]

@@ -1,0 +1,56 @@
+{
+ "ok": true,
+ "since": "2026-11-21T12:00:00",
+ "tables": {
+  "bronze/ais_raw": {
+   "delete_commits": 2,
+   "files_removed_by_delete": 3,
+   "still_on_disk": 0
+  },
+  "silver/ais_position": {
+   "delete_commits": 2,
+   "files_removed_by_delete": 3,
+   "still_on_disk": 0
+  },
+  "silver/ais_static": {
+   "delete_commits": 2,
+   "files_removed_by_delete": 2,
+   "still_on_disk": 0
+  },
+  "silver/ais_quarantine": {
+   "delete_commits": 1,
+   "files_removed_by_delete": 1,
+   "still_on_disk": 0
+  },
+  "silver/port_calls": {
+   "delete_commits": 1,
+   "files_removed_by_delete": 1,
+   "still_on_disk": 0
+  },
+  "silver/vessel_registry": {
+   "delete_commits": 2,
+   "files_removed_by_delete": 2,
+   "still_on_disk": 0
+  },
+  "gold/vessel_last_position": {
+   "delete_commits": 2,
+   "files_removed_by_delete": 2,
+   "still_on_disk": 0
+  },
+  "gold/anomaly_events": {
+   "delete_commits": 1,
+   "files_removed_by_delete": 1,
+   "still_on_disk": 0
+  },
+  "bronze/portops_cdc_vessel_registry": {
+   "delete_commits": 2,
+   "files_removed_by_delete": 2,
+   "still_on_disk": 0
+  },
+  "bronze/portops_cdc_port_calls": {
+   "delete_commits": 1,
+   "files_removed_by_delete": 1,
+   "still_on_disk": 0
+  }
+ }
+}
